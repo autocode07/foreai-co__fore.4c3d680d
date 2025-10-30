@@ -88,7 +88,6 @@ class EvalRunConfig(BaseModel):
 
 class MetricOutput(BaseModel):
     """Output of a single metric."""
-
     metric_type: MetricType
     value: float
 
