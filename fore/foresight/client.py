@@ -85,8 +85,6 @@ class Foresight:
 
         for i, query in enumerate(queries):
             reference_answer = None
-            if reference_answers:
-                reference_answer = reference_answers[i]
             new_entry = EvalsetEntry(query=query, entry_id=str(uuid.uuid4()))
             if reference_answer:
                 new_entry.reference_answer = reference_answer
