@@ -216,26 +216,6 @@ class Foresight:
             logging.info("No log entries to flush.")
             return
 
-        for tag, log_entries in self.tag_to_log_entries.items():
-            log_request = LogRequest(log_entries=log_entries)
-            if tag != DEFAULT_TAG_NAME:
-                log_request.experiment_id_prefix = tag
-            response = self.__make_request(method="put",
-                                           endpoint="/api/eval/log",
-                                           input_json=log_request.model_dump(
-                                               mode="json", exclude_unset=True))
-
-            if response.status_code == 200:
-                logging.info(
-                    "Log entries flushed successfully for %s tag."
-                    " Visit %s to view results.", tag, self.ui_url)
-                # Clear log entries after flushing
-                log_entries.clear()
-            else:
-                logging.error(
-                    "Flushing log entries failed with response code: %s",
-                    response.status_code)
-
         return response
 
     def log(self,
