@@ -176,9 +176,6 @@ class Foresight:
             return
 
         outputs = {}
-        for entry_id, query in queries.items():
-            inference_output = generate_fn(query)
-            outputs[entry_id] = inference_output
 
         for i in range(0, len(outputs), batch_size):
             outputs_chunk = {
