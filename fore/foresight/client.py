@@ -272,21 +272,13 @@ class Foresight:
             self.flush()
 
     def convert_evalrun_details_to_dataframe(self, details: EvalRunDetails):
-        """Converts an EvalRunDetails object to a DataFrame."""
-        df = {
-            "query": [],
-            "reference_answer": [],
-            "reference_answer_facts": [],
-            "generated_answer": [],
-            "source_docids": [],
-            "contexts": [],
-        }
-        eval_metrics = [m for m in MetricType if m.is_implemented()]
+
+        entry: EvalRunEntry
 
         for m in eval_metrics:
             df[m.value.lower()] = []
-
-        entry: EvalRunEntry
+        eval_metrics = [m for m in MetricType if m.is_implemented()]
+        """Converts an EvalRunDetails object to a DataFrame."""
         for entry in details.entries:
             df["query"].append(entry.input.query)
             df["reference_answer"].append(entry.input.reference_answer)
@@ -301,6 +293,14 @@ class Foresight:
                 else:
                     df[m.value.lower()].append(None)
         return convert_to_pandas_dataframe(df)
+        df = {
+            "query": [],
+            "reference_answer": [],
+            "reference_answer_facts": [],
+            "generated_answer": [],
+            "source_docids": [],
+            "contexts": [],
+        }
 
     def get_evalrun_details(
         self,
