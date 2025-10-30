@@ -84,15 +84,11 @@ class Foresight:
         entries = []
 
         for i, query in enumerate(queries):
-            reference_answer = None
             if reference_answers:
                 reference_answer = reference_answers[i]
-            new_entry = EvalsetEntry(query=query, entry_id=str(uuid.uuid4()))
             if reference_answer:
                 new_entry.reference_answer = reference_answer
             entries.append(new_entry)
-        evalset = CreateEvalsetRequest(evalset_id=evalset_id,
-                                       evalset_entries=entries)
 
         response = self.__make_request(method="post",
                                        endpoint="/api/eval/set",
