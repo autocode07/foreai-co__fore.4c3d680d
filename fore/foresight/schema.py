@@ -43,12 +43,8 @@ class Evalset(BaseModel):
 class InferenceOutput(BaseModel):
     """Holds the output of a single model inference run."""
     generated_response: str
-    # The ids of the documents that were used for generating the answer.
     source_docids: Optional[List[str]] = None
-    # The text contexts that were used for generating the answer.
-    # This is needed for metrics like "GROUNDEDNESS".
     contexts: List[str]
-    # json serializable
     debug_info: Optional[dict] = None
 
 
