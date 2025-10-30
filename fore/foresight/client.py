@@ -150,59 +150,6 @@ class Foresight:
 
         return response
 
-    def generate_answers_and_run_eval(self,
-                                      generate_fn: GenerateFnT,
-                                      run_config: EvalRunConfig,
-                                      batch_size=10):
-        """Creates an eval run entry, generates answers and runs the eval.
-
-        This method calls the generate_fn on each query in the evalset, triggers
-        the metric computation and caches all results in a new eval run.
-
-        Args:
-            generate_fn: A function that takes a query and returns an
-                InferenceOutput.
-            run_config: The configuration for running the eval.
-            batch_size: The max number of inference outputs to upload in one
-                batch.
-        """
-        self.create_evalrun(run_config=run_config)
-        experiment_id = run_config.experiment_id
-        queries = self.get_evalrun_queries(experiment_id=experiment_id)
-
-        if not queries:
-            logging.error("No queries found for experiment_id: %s",
-                          experiment_id)
-            return
-
-        outputs = {}
-        for entry_id, query in queries.items():
-            inference_output = generate_fn(query)
-            outputs[entry_id] = inference_output
-
-        for i in range(0, len(outputs), batch_size):
-            outputs_chunk = {
-                k: outputs[k] for k in list(outputs.keys())[i:i + batch_size]
-            }
-            output_request = UploadInferenceOutputsRequest(
-                experiment_id=experiment_id,
-                entry_id_to_inference_output=outputs_chunk)
-
-            res = self.__make_request(method="put",
-                                      endpoint="/api/eval/run/entries",
-                                      input_json=output_request.model_dump(
-                                          mode="json", exclude_unset=True))
-
-            if res.status_code != 200:
-                logging.error(
-                    "Error uploading inference outputs for experiment_id: %s",
-                    experiment_id)
-                return
-
-        logging.info(
-            "Eval run started successfully."
-            "Visit %s to view results.", self.ui_url)
-
     def flush(self):
         """Flush the log entries and run evals on them.
         Currently only Groundedness evals are run on the log entries.
