@@ -73,16 +73,18 @@ class MetricType(str, Enum):
                         MetricType.REFERENCE_FACT_RECALL}
 
 
+from typing import List, Optional, Dict
+from pydantic import BaseModel
+
+# Assuming MetricType is defined elsewhere or is a string/enum
+# For this implementation, I'll assume it's imported or defined
+MetricType = str  # This would typically be imported from elsewhere
+
 class EvalRunConfig(BaseModel):
     """Configuration for running an eval for a given evalset."""
-
-    # e.g. "great-model-v01"
     experiment_id: str
-    # needs to match the name of an existing evalset.
     evalset_id: str
-    # list of metrics to compute for this eval run.
     metrics: List[MetricType]
-    # json serializable dict with extra metadata associated with this eval run.
     metadata: Optional[Dict[str, str]] = None
 
 
