@@ -209,34 +209,81 @@ class Foresight:
 
         Returns: The HTTP response on success or raises an HTTPError on failure.
         """
-        has_entries_to_flush = any(
-            len(entries) > 0 for entries in self.tag_to_log_entries.values())
-
-        if not has_entries_to_flush:
+        if not self.tag_to_log_entries:
             logging.info("No log entries to flush.")
-            return
-
+            return None
+    
+        last_response = None
+    
         for tag, log_entries in self.tag_to_log_entries.items():
-            log_request = LogRequest(log_entries=log_entries)
-            if tag != DEFAULT_TAG_NAME:
-                log_request.experiment_id_prefix = tag
-            response = self.__make_request(method="put",
-                                           endpoint="/api/eval/log",
-                                           input_json=log_request.model_dump(
-                                               mode="json", exclude_unset=True))
-
-            if response.status_code == 200:
-                logging.info(
-                    "Log entries flushed successfully for %s tag."
-                    " Visit %s to view results.", tag, self.ui_url)
-                # Clear log entries after flushing
-                log_entries.clear()
-            else:
-                logging.error(
-                    "Flushing log entries failed with response code: %s",
-                    response.status_code)
-
-        return response
+            if not log_entries:
+                continue
+            
+            # Create evalset from log entries
+            evalset_entries = []
+            for i, log_entry in enumerate(log_entries):
+                entry_id = str(uuid.uuid4())
+                evalset_entry = EvalsetEntry(
+                    query=log_entry.query,
+                    entry_id=entry_id
+                )
+                evalset_entries.append(evalset_entry)
+        
+            # Create evalset
+            import datetime
+            date_str = datetime.datetime.now().strftime("%Y%m%d")
+            evalset_id = f"{tag}_logs_groundedness_{date_str}_{str(uuid.uuid4())[:8]}"
+        
+            evalset_request = CreateEvalsetRequest(
+                evalset_id=evalset_id,
+                evalset_entries=evalset_entries
+            )
+        
+            evalset_response = self.__make_request(
+                method="post",
+                endpoint="/api/eval/set",
+                input_json=evalset_request.model_dump(mode="json", exclude_unset=True)
+            )
+        
+            # Create eval run config
+            experiment_id = f"{tag}_logs_groundedness_{date_str}_{str(uuid.uuid4())[:8]}"
+            run_config = EvalRunConfig(
+                experiment_id=experiment_id,
+                evalset_id=evalset_id,
+                metrics=[MetricType.GROUNDEDNESS]
+            )
+        
+            # Create eval run
+            eval_run_response = self.__make_request(
+                method="post",
+                endpoint="/api/eval/run",
+                input_json=run_config.model_dump(mode="json", exclude_unset=True)
+            )
+        
+            # Upload inference outputs
+            entry_id_to_inference_output = {}
+            for evalset_entry, log_entry in zip(evalset_entries, log_entries):
+                entry_id_to_inference_output[evalset_entry.entry_id] = log_entry.inference_output
+        
+            upload_request = UploadInferenceOutputsRequest(
+                experiment_id=experiment_id,
+                entry_id_to_inference_output=entry_id_to_inference_output
+            )
+        
+            last_response = self.__make_request(
+                method="put",
+                endpoint="/api/eval/run/entries",
+                input_json=upload_request.model_dump(mode="json", exclude_unset=True)
+            )
+        
+            logging.info("Flushed %d log entries for tag '%s' with experiment_id: %s", 
+                        len(log_entries), tag, experiment_id)
+    
+        # Clear all log entries after successful flush
+        self.tag_to_log_entries.clear()
+    
+        logging.info("All log entries flushed successfully. Visit %s to view results.", self.ui_url)
+        return last_response
 
     def log(self,
             query: str,
