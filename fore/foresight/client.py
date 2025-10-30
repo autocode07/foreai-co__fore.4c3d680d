@@ -150,10 +150,8 @@ class Foresight:
 
         return response
 
-    def generate_answers_and_run_eval(self,
-                                      generate_fn: GenerateFnT,
-                                      run_config: EvalRunConfig,
-                                      batch_size=10):
+    def generate_answers_and_run_eval(self, generate_fn: GenerateFnT,
+        run_config: EvalRunConfig, batch_size=10):
         """Creates an eval run entry, generates answers and runs the eval.
 
         This method calls the generate_fn on each query in the evalset, triggers
@@ -166,42 +164,56 @@ class Foresight:
             batch_size: The max number of inference outputs to upload in one
                 batch.
         """
-        self.create_evalrun(run_config=run_config)
-        experiment_id = run_config.experiment_id
-        queries = self.get_evalrun_queries(experiment_id=experiment_id)
-
-        if not queries:
-            logging.error("No queries found for experiment_id: %s",
-                          experiment_id)
-            return
-
-        outputs = {}
-        for entry_id, query in queries.items():
-            inference_output = generate_fn(query)
-            outputs[entry_id] = inference_output
-
-        for i in range(0, len(outputs), batch_size):
-            outputs_chunk = {
-                k: outputs[k] for k in list(outputs.keys())[i:i + batch_size]
-            }
-            output_request = UploadInferenceOutputsRequest(
-                experiment_id=experiment_id,
-                entry_id_to_inference_output=outputs_chunk)
-
-            res = self.__make_request(method="put",
-                                      endpoint="/api/eval/run/entries",
-                                      input_json=output_request.model_dump(
-                                          mode="json", exclude_unset=True))
-
-            if res.status_code != 200:
-                logging.error(
-                    "Error uploading inference outputs for experiment_id: %s",
-                    experiment_id)
-                return
-
-        logging.info(
-            "Eval run started successfully."
-            "Visit %s to view results.", self.ui_url)
+        # Create the eval run
+        self.create_evalrun(run_config)
+    
+        # Get the queries for the evalset
+        queries_dict = self.get_evalrun_queries(run_config.experiment_id)
+    
+        # Generate inference outputs for all queries
+        inference_outputs = []
+        for entry_id, query in queries_dict.items():
+            try:
+                inference_output = generate_fn(query)
+                inference_outputs.append({
+                    'entry_id': entry_id,
+                    'inference_output': inference_output
+                })
+            except Exception as e:
+                logging.error(f"Failed to generate answer for query {entry_id}: {e}")
+                # Continue with other queries even if one fails
+                continue
+    
+        # Upload inference outputs in batches
+        for i in range(0, len(inference_outputs), batch_size):
+            batch = inference_outputs[i:i + batch_size]
+        
+            # Prepare the upload request
+            upload_data = []
+            for item in batch:
+                upload_data.append({
+                    'entry_id': item['entry_id'],
+                    'inference_output': item['inference_output']
+                })
+        
+            upload_request = UploadInferenceOutputsRequest(
+                experiment_id=run_config.experiment_id,
+                inference_outputs=upload_data
+            )
+        
+            # Upload the batch
+            try:
+                response = self.__make_request(
+                    method="post",
+                    endpoint="/api/eval/run/inference_outputs",
+                    input_json=upload_request.model_dump(mode="json", exclude_unset=True)
+                )
+                logging.info(f"Uploaded batch {i//batch_size + 1} with {len(batch)} inference outputs")
+            except Exception as e:
+                logging.error(f"Failed to upload batch {i//batch_size + 1}: {e}")
+                raise
+    
+        logging.info(f"Eval run {run_config.experiment_id} completed with {len(inference_outputs)} inference outputs")
 
     def flush(self):
         """Flush the log entries and run evals on them.
