@@ -273,34 +273,7 @@ class Foresight:
 
     def convert_evalrun_details_to_dataframe(self, details: EvalRunDetails):
         """Converts an EvalRunDetails object to a DataFrame."""
-        df = {
-            "query": [],
-            "reference_answer": [],
-            "reference_answer_facts": [],
-            "generated_answer": [],
-            "source_docids": [],
-            "contexts": [],
-        }
-        eval_metrics = [m for m in MetricType if m.is_implemented()]
-
-        for m in eval_metrics:
-            df[m.value.lower()] = []
-
-        entry: EvalRunEntry
-        for entry in details.entries:
-            df["query"].append(entry.input.query)
-            df["reference_answer"].append(entry.input.reference_answer)
-            df["reference_answer_facts"].append(
-                entry.input.reference_answer_facts)
-            df["generated_answer"].append(entry.output.generated_response)
-            df["source_docids"].append(entry.output.source_docids)
-            df["contexts"].append(entry.output.contexts)
-            for m in eval_metrics:
-                if m in entry.metric_values:
-                    df[m.value.lower()].append(entry.metric_values[m])
-                else:
-                    df[m.value.lower()].append(None)
-        return convert_to_pandas_dataframe(df)
+        return convert_to_pandas_dataframe(details)
 
     def get_evalrun_details(
         self,
