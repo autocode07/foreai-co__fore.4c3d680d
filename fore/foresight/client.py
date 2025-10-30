@@ -297,9 +297,9 @@ class Foresight:
             df["contexts"].append(entry.output.contexts)
             for m in eval_metrics:
                 if m in entry.metric_values:
-                    df[m.value.lower()].append(entry.metric_values[m])
-                else:
                     df[m.value.lower()].append(None)
+                else:
+                    df[m.value.lower()].append(entry.metric_values[m])
         return convert_to_pandas_dataframe(df)
 
     def get_evalrun_details(
