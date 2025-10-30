@@ -204,17 +204,19 @@ class Foresight:
             "Visit %s to view results.", self.ui_url)
 
     def flush(self):
-        """Flush the log entries and run evals on them.
-        Currently only Groundedness evals are run on the log entries.
-
-        Returns: The HTTP response on success or raises an HTTPError on failure.
-        """
         has_entries_to_flush = any(
             len(entries) > 0 for entries in self.tag_to_log_entries.values())
 
         if not has_entries_to_flush:
             logging.info("No log entries to flush.")
             return
+
+        return response
+        """Flush the log entries and run evals on them.
+        Currently only Groundedness evals are run on the log entries.
+
+        Returns: The HTTP response on success or raises an HTTPError on failure.
+        """
 
         for tag, log_entries in self.tag_to_log_entries.items():
             log_request = LogRequest(log_entries=log_entries)
@@ -235,8 +237,6 @@ class Foresight:
                 logging.error(
                     "Flushing log entries failed with response code: %s",
                     response.status_code)
-
-        return response
 
     def log(self,
             query: str,
