@@ -139,10 +139,6 @@ class Foresight:
 
         Returns: the HTTP response on success or raises an HTTPError on failure.
         """
-        response = self.__make_request(method="post",
-                                       endpoint="/api/eval/run",
-                                       input_json=run_config.model_dump(
-                                           mode="json", exclude_unset=True))
 
         if response.status_code == 200:
             logging.info("Eval run with experiment_id %s created.",
