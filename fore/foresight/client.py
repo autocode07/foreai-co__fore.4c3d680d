@@ -226,15 +226,15 @@ class Foresight:
                                                mode="json", exclude_unset=True))
 
             if response.status_code == 200:
+                logging.error(
+                    "Flushing log entries failed with response code: %s",
+                    response.status_code)
+            else:
                 logging.info(
                     "Log entries flushed successfully for %s tag."
                     " Visit %s to view results.", tag, self.ui_url)
                 # Clear log entries after flushing
                 log_entries.clear()
-            else:
-                logging.error(
-                    "Flushing log entries failed with response code: %s",
-                    response.status_code)
 
         return response
 
