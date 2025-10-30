@@ -65,11 +65,8 @@ class Foresight:
 
         return response
 
-    def create_simple_evalset(
-            self,
-            evalset_id: str,
-            queries: List[str],
-            reference_answers: Optional[List[str]] = None) -> EvalsetMetadata:
+    def create_simple_evalset(self, evalset_id: str, queries: List[str],
+        reference_answers: Optional[List[str]]=None) ->EvalsetMetadata:
         """Creates a simple evalset from a list of queries and references.
 
         Args:
@@ -79,26 +76,34 @@ class Foresight:
 
         Returns: an EvalsetMetadata object or raises an HTTPError on failure.
         """
-        if reference_answers and len(queries) != len(reference_answers):
-            raise ValueError("Number of queries and references must match.")
+        # Validate inputs
+        if reference_answers is not None and len(reference_answers) != len(queries):
+            raise ValueError("reference_answers must have the same length as queries")
+    
+        # Create evalset entries
         entries = []
-
         for i, query in enumerate(queries):
-            reference_answer = None
-            if reference_answers:
-                reference_answer = reference_answers[i]
-            new_entry = EvalsetEntry(query=query, entry_id=str(uuid.uuid4()))
-            if reference_answer:
-                new_entry.reference_answer = reference_answer
-            entries.append(new_entry)
-        evalset = CreateEvalsetRequest(evalset_id=evalset_id,
-                                       evalset_entries=entries)
-
-        response = self.__make_request(method="post",
-                                       endpoint="/api/eval/set",
-                                       input_json=evalset.model_dump(
-                                           mode="json", exclude_unset=True))
-
+            reference_answer = reference_answers[i] if reference_answers else None
+            entry = EvalsetEntry(
+                entry_id=str(uuid.uuid4()),
+                query=query,
+                reference_answer=reference_answer
+            )
+            entries.append(entry)
+    
+        # Create the request
+        request = CreateEvalsetRequest(
+            evalset_id=evalset_id,
+            entries=entries
+        )
+    
+        # Make the API call
+        response = self.__make_request(
+            method="post",
+            endpoint="/api/eval/set",
+            input_json=request.model_dump(mode="json", exclude_unset=True)
+        )
+    
         return EvalsetMetadata(**response.json())
 
     def get_evalset(self, evalset_id: str) -> EvalsetMetadata:
